@@ -124,6 +124,19 @@ I webhook di Stripe e ACube sono chiamate da server a server, documentate nella 
 
 Accesso con Google, sincronizzazione dei calendari degli insegnanti e generazione dei collegamenti alle lezioni online usano credenziali distinte per ambiente. L'accesso con Google richiede che l'indirizzo di ritorno (`<frontend>/oauth/google/callback`) sia registrato sul client OAuth dell'ambiente corrispondente, e che il client indicato al frontend coincida con quello del backend.
 
+#### Calendario personale degli insegnanti
+
+La lettura degli [impegni personali](/guides/calendario-lezioni-online#impegni-personali-dellinsegnante) usa lo stesso client OAuth dell'accesso con Google. Per ogni ambiente, in quest'ordine:
+
+1. Aggiungere `CALENDAR_TOKEN_KEY` al secret `fpc-app-secrets-<env>` **prima** di distribuire le definizioni dei task: un task che riferisce una chiave mancante non si avvia. È una stringa lunga e casuale (per esempio `openssl rand -base64 48`), diversa per ambiente. Vuota, il collegamento non è disponibile e lo stato lo segnala con `available` falso. Una volta che qualcuno si è collegato **non va più cambiata**: i permessi salvati non sarebbero più decifrabili.
+2. Sulla console Google: abilitare la Calendar API, registrare sul client dell'ambiente l'indirizzo di ritorno `<frontend>/teacher/calendar/return`, aggiungere in «Accesso ai dati» gli ambiti `https://www.googleapis.com/auth/calendar.calendarlist.readonly` e `https://www.googleapis.com/auth/calendar.events.readonly`, e controllare che lo stato di pubblicazione sia «In produzione» (in test possono collegarsi solo gli utenti di prova e il permesso scade dopo 7 giorni).
+3. Distribuire backend e migrazioni, poi definizioni dei task e regole EventBridge (`personal-calendar/sync`), poi l'applicazione web.
+4. Aggiornare l'informativa privacy: si leggono i calendari scelti e si conservano solo orari e identificativi.
+
+Gli avvisi di modifica di Google richiedono che `URL` sia un indirizzo HTTPS; altrimenti resta la sola importazione periodica.
+
+**Verifica dell'app.** Per la produzione gli ambiti vanno verificati da Google («Centro di verifica»): fino all'approvazione gli utenti vedono l'avviso di app non verificata e ce n'è un numero massimo di 100. La richiesta vuole la motivazione degli ambiti e un video su YouTube, da registrare nell'ambiente di sviluppo con l'applicazione web funzionante: consenso con l'avviso e l'identificativo del client visibile, scelta dei calendari, un evento che toglie un orario dalle prenotazioni, scollegamento, e gli altri usi dei client del progetto (accesso con Google). La chiave di produzione può restare vuota fino all'approvazione.
+
 ### Posta elettronica e WhatsApp
 
 Entrambi gli ambienti inviano email reali tramite lo stesso server SMTP: **in sviluppo le email arrivano davvero agli indirizzi presenti nella base dati**, e occorre tenerne conto prima di popolare la base di sviluppo con indirizzi reali. I messaggi WhatsApp non sono abilitati in nessuno dei due ambienti (`WHATSAPP_ENABLED` non è valorizzata).

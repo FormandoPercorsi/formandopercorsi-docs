@@ -59,7 +59,7 @@ Tutte le variabili elencate sono necessarie all'avvio dell'applicazione, anche q
 | **Stripe** | `STRIPE_PUBLISHER_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_CHECKOUT_WEBHOOK_SECRET`, `STRIPE_CHECKOUT_WEBHOOK_SECRET_CONNECT`, `FORMANDO_PERCORSI_STRIPE_ACCOUNT_ID` |
 | **Archiviazione file** | `STORAGE_DRIVER` (`local`\|`s3`), `STORAGE_PATH`, `STORAGE_URL`, `AWS_S3_BUCKET`, `AWS_S3_REGION`, `AWS_S3_BASE_PATH`, `IMAGES_PATH`, `VIDEO_BASE_PATH` |
 | **Fatturazione elettronica** | `ACUBE_ENDPOINT`, `ACUBE_EMAIL`, `ACUBE_PASSWORD`, `ACUBE_PUBLIC_KEY`, `ACUBE_ENVIRONMENT`, `ACUBE_WH_PK_URL`, `FPC_IBAN`, `FPC_SDI_CODE` |
-| **Google** | `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_API_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_APPLICATION_CREDENTIALS_JSON`, `GOOGLE_CALENDAR_IMPERSONATE_EMAIL` |
+| **Google** | `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_API_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_APPLICATION_CREDENTIALS_JSON`, `GOOGLE_CALENDAR_IMPERSONATE_EMAIL`, `CALENDAR_TOKEN_KEY` (calendario personale degli insegnanti; vuota = collegamento non disponibile) |
 | **WhatsApp** | `WHATSAPP_ENABLED`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` |
 | **Contatti aziendali** | `ADMIN_EMAIL`, `ADMIN_PEC`, `ADMIN_PHONE`, `FPC_VAT_NUMBER` |
 | **Bollo virtuale** (facoltative) | `BOLLO_VIRTUAL_AUTH_NUMBER`, `BOLLO_VIRTUAL_AUTH_DATE`, `BOLLO_VIRTUAL_AUTH_OFFICE` — estremi dell'autorizzazione stampati sulle ricevute quando il bollo virtuale è attivo; senza numero e data la ricevuta ricade sulla marca fisica |

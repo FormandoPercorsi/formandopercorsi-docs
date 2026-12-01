@@ -8,7 +8,7 @@ Le lezioni prenotate sulla piattaforma possono comparire nel calendario Google d
 
 ## Modello
 
-L'integrazione è **interamente da server a server**: nessun client accede ai calendari, e l'insegnante non concede alla piattaforma alcun permesso sul proprio account Google.
+L'integrazione è **interamente da server a server**: nessun client accede ai calendari, e per le funzioni oggi disponibili l'insegnante non concede alla piattaforma alcun permesso sul proprio account Google. Fa eccezione la lettura facoltativa degli [impegni personali](#impegni-personali-dellinsegnante), che richiede un consenso esplicito.
 
 ```
 Account di servizio della piattaforma
@@ -44,6 +44,74 @@ Lo stesso account Google può essere usato anche per accedere alla piattaforma; 
 Ogni operazione che crea, modifica o cancella una lezione accoda un lavoro di sincronizzazione del relativo evento; le operazioni sono quindi **asincrone**, e un evento può comparire o aggiornarsi con qualche istante di ritardo rispetto alla lezione. Il lavoro è idempotente — un evento già creato non viene duplicato — e se l'evento da aggiornare non esiste più su Google ne crea uno nuovo. Gli errori temporanei dei servizi Google vengono ritentati dalla coda; gli altri sono registrati nei log con categoria `google_calendar` e non interrompono mai l'operazione sulla lezione, che resta valida indipendentemente dal calendario.
 
 Per allineare a posteriori calendari e lezioni esistono due comandi, descritti in [Attività pianificate e comandi console](/guides/attivita-pianificate#recuperi-una-tantum): uno crea i calendari mancanti e risincronizza le lezioni recenti e future, l'altro nasconde i calendari creati prima che venissero nascosti automaticamente.
+
+## Impegni personali dell'insegnante
+
+:::note Disponibilità
+La funzione richiede il rilascio del backend, la sua [configurazione per ambiente](/guides/ambienti#calendario-personale-degli-insegnanti), le pagine dell'applicazione web e, per la produzione, la verifica dell'app da parte di Google. La specifica è nel repository del backend, in `docs/confluence/calendar-busy-sync.md`.
+:::
+
+L'insegnante può, **facoltativamente**, far leggere alla piattaforma il proprio calendario Google personale: gli impegni privati impediscono di prenotare quelle ore, senza che debba toglierle a mano dalle disponibilità.
+
+### Collegamento
+
+Il consenso è dato dall'insegnante sulle pagine di Google, con due permessi di **sola lettura**: elenco dei calendari ed eventi. Vanno concessi entrambi. L'account può essere diverso da quello usato per accedere o per condivisione e Meet, e il calendario delle lezioni non è selezionabile. Dopo il primo collegamento **nessun calendario è selezionato**: finché l'insegnante non sceglie, non si blocca nulla.
+
+### Che cosa non cambia
+
+Il calendario delle lezioni resta **di proprietà della piattaforma**, condiviso in sola lettura: le lezioni si spostano e si cancellano solo dalla piattaforma. Google non consente di cedere all'insegnante un calendario impedendogli di modificarlo, né di trasferirne la proprietà fuori dall'organizzazione.
+
+### Quali eventi contano
+
+| Regola | Dettaglio |
+| --- | --- |
+| Calendari letti | Solo quelli che l'insegnante seleziona. |
+| Eventi che bloccano | Quelli segnati **Occupato** e non rifiutati; gli eventi «Libero» sono ignorati. Gli eventi delle lezioni della piattaforma non contano come impegni. |
+| Orizzonte | Fino al termine dell'ultima disponibilità pubblicata. |
+| Arrotondamento | Al quarto d'ora che contiene l'impegno: 16:05–16:50 occupa 16:00–17:00. |
+| Spostamenti | Nessun margine attorno all'impegno, salvo che la piattaforma sia configurata per riservare il tempo di spostamento prima e dopo, per le sole lezioni domiciliari. |
+| Dati conservati | Solo inizio, fine e identificativi di calendario ed evento: mai titolo, descrizione o partecipanti. |
+
+### Effetto sulle prenotazioni
+
+Il tempo occupato **sparisce dagli slot prenotabili**: ricerca, prenotazione, percorsi e modifiche non lo offrono. Un impegno settimanale impedisce quindi un percorso periodico a quell'ora.
+
+Un impegno non è una lezione: **non crea né interrompe la consecutività**. Su una disponibilità 14:00–19:00 limitata alle lezioni consecutive, con una lezione 14:00–15:00 e un impegno 16:00–17:00, si può iniziare alle **15:00** (accanto alla lezione) o alle **17:00** (l'impegno è trasparente), non alle 17:30. Se nella disponibilità non ci sono lezioni, tutto il tempo libero resta prenotabile.
+
+### Quando viene riletto
+
+| Momento | Dettaglio |
+| --- | --- |
+| Collegamento e scelta dei calendari | Importazione immediata. |
+| Modifica di un evento su Google | Google avvisa la piattaforma, che accoda un'importazione. Solo negli ambienti raggiungibili in HTTPS, e non per tutti i calendari. |
+| Ogni 15 minuti | Importazione periodica, che copre ciò che gli avvisi non segnalano. |
+| Nuove disponibilità | Importazione accodata, perché l'orizzonte si è allungato. |
+| Prima di una prenotazione o modifica | Rilettura rapida del calendario dell'insegnante, se non letto nell'ultimo minuto. Un errore di Google non fa fallire la prenotazione. |
+
+### Conflitti e interruzioni
+
+- Un impegno inserito sopra una **lezione già prenotata**, o durante un pagamento in corso, non cancella né sposta nulla: l'insegnante riceve **un'email**, una sola volta per lezione e impegno, e decide dalla piattaforma. La famiglia non è avvisata.
+- Se il collegamento **si interrompe** (permesso revocato, errori persistenti), gli impegni già importati continuano a bloccare e l'insegnante riceve un'email che lo invita a ricollegarlo.
+- Se l'insegnante **scollega** volontariamente il calendario, il tempo torna subito prenotabile.
+- Fra l'inserimento dell'evento su Google e la sua importazione c'è una finestra in cui l'ora è ancora prenotabile.
+
+### Nelle statistiche
+
+Il tempo libero coperto da impegni personali conta come **non offerto**, nelle [statistiche](/guides/statistiche#disponibilità) e nell'[ordinamento della ricerca](/guides/ranking-insegnanti): esce sia dalle ore dichiarate sia da quelle libere, quindi le ore prenotate non cambiano. Il tempo di una lezione già prenotata resta offerto e prenotato anche se un impegno vi si sovrappone.
+
+### Operazioni API
+
+Tutte riservate all'insegnante attivo (`403` agli altri), salvo il ricevitore degli avvisi di Google, che non è rivolto ai client. Gli orari sono locali (Europa/Roma). Dettagli nella [API Reference](/api/formando-percorsi-api), categoria Personal Calendar, via via che raggiunge ciascun ambiente.
+
+| Operazione | Richiesta | Risposta | Errori |
+| --- | --- | --- | --- |
+| `GET /api/teacher/personal-calendar` | — | `personal_calendar`: `state` (`not_connected`, `active`, `broken`), `available` (falso se l'ambiente non è configurato per il collegamento), `selected_calendar_ids`, `last_synced_at` (nullo se mai letto) | — |
+| `POST /api/teacher/personal-calendar/authorization-url` | — | `url` della pagina di consenso | `500` se la funzione non è configurata nell'ambiente |
+| `POST /api/teacher/personal-calendar/connect` | `code`, `state` | `personal_calendar` | `400`: richiesta non valida o scaduta (15 minuti, legata all'insegnante), accesso rifiutato, un permesso non concesso |
+| `GET /api/teacher/personal-calendar/calendars` | — | `calendars`: `id`, `name`, `primary`, `selected` | `400` se non collegato o da ricollegare |
+| `PUT /api/teacher/personal-calendar/calendars` | `calendar_ids`, elenco completo (vuoto = non blocca nulla) | `personal_calendar` | `400` se non collegato o con un calendario sconosciuto |
+| `GET /api/teacher/personal-calendar/busy-periods` | `from`, `to` (`AAAA-MM-GG`, estremi inclusi, al massimo 92 giorni) | `busy_periods`: `start_date_time`, `end_date_time`, in ordine di inizio, passati compresi; più eventi possono sovrapporsi | `400` per un intervallo non valido |
+| `DELETE /api/teacher/personal-calendar` | — | `status: ok`, anche se non era collegato | — |
 
 ## Collegamenti alle lezioni online
 

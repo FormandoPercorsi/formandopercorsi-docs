@@ -51,6 +51,10 @@ Una Effective Availability è un blocco continuo di tempo libero: la disponibili
 
 Una disponibilità dalle 10:00 alle 18:00, con due lezioni a domicilio dalle 11:00 alle 12:00 e dalle 13:00 alle 14:00 e 15 minuti di spostamento, produce tre blocchi: 10:00–10:45, 12:15–12:45 e 14:15–18:00.
 
+:::note Impegni personali
+Gli [impegni personali](/guides/calendario-lezioni-online#impegni-personali-dellinsegnante) letti dal calendario dell'insegnante **non** riducono il tempo effettivamente libero: agiscono sul livello successivo, togliendo gli slot prenotabili che li toccano. Gli indicatori agli estremi continuano così a significare «accanto a una lezione».
+:::
+
 ## Slot prenotabili
 
 Una Consecutive Availability è lo slot che la famiglia seleziona in fase di prenotazione: ha durata fissa, tipicamente una, una e mezza o due ore. Per ogni blocco di tempo libero il sistema genera uno slot per ciascuna combinazione di durata e modalità ammesse, a intervalli di 15 minuti, purché lo slot ricada interamente nel blocco.

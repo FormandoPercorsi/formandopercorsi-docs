@@ -49,6 +49,8 @@ Le ore dichiarate, le ore libere e la quota di occupazione accettano due restriz
 
 La **quota di occupazione** rispetta la fascia oraria ma **ignora la prenotabilità**, perché il rapporto fra prenotato e totale ha senso solo sull'insieme delle disponibilità. Le **ore utili** mantengono la loro definizione fissa: il prospetto dedicato rifiuta le tre restrizioni con un errore, e nel prospetto combinato sono calcolate senza di esse.
 
+Il tempo libero coperto dagli [impegni personali](/guides/calendario-lezioni-online#impegni-personali-dellinsegnante) degli insegnanti conta come **non offerto**: è escluso dalle ore dichiarate, libere e utili, e quindi non sposta le ore prenotate. Il tempo di una lezione resta offerto e prenotato anche se un impegno vi si sovrappone. Per la prenotabilità, le ore libere sono valutate su ciascun tratto rimasto libero (i 30 minuti prima di un impegno non sono prenotabili); le ore dichiarate sulla disponibilità intera. Gli impegni passati sono conservati, quindi valgono anche per i periodi trascorsi.
+
 ## Utenti
 
 Famiglie registrate e insegnanti registrati nel periodo; famiglie e insegnanti **attivi**, ossia con almeno una lezione nei trenta giorni precedenti l'inizio del periodo; famiglie cancellate, usate come **approssimazione dell'abbandono**. Quest'ultima misura va letta per quello che è: registra la cancellazione dell'account, non l'interruzione dell'utilizzo.
