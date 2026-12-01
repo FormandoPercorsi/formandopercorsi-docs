@@ -60,6 +60,8 @@ Tutte valutate sull'orizzonte dei 90 giorni successivi, lo stesso considerato da
 
 Due criteri meritano una spiegazione, perché il loro comportamento non è immediato:
 
+Il tempo libero coperto da [impegni personali](/guides/calendario-lezioni-online#impegni-personali-dellinsegnante) **non è offerto**: non conta fra le ore disponibili (il minimo giornaliero si applica a ciascun tratto rimasto libero) né fra le ore dichiarate usate per l'esposizione. L'effetto arriva con il ricalcolo notturno. La tempestività non ne è toccata.
+
 **Le ore disponibili sono conteggiate in valore assoluto, non in percentuale.** L'obiettivo è premiare chi mette a disposizione più tempo utile, non chi presenta una percentuale elevata su poche ore offerte: un insegnante che rende disponibili dieci pomeriggi deve prevalere su chi ne rende disponibile uno solo. La soglia di saturazione impedisce che quantità molto elevate monopolizzino i risultati.
 
 **Le ore più lontane nel tempo pesano meno.** Senza decadimento, un insegnante con molta disponibilità fra tre mesi e nessuna nell'immediato scavalcherebbe chi è disponibile subito, in contrasto con l'esigenza di chi sta prenotando.

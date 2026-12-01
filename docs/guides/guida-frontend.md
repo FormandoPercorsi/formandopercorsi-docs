@@ -133,8 +133,42 @@ Le notifiche del **passaggio di classe** non sono mostrate nella barra delle not
 
 - **Accesso tramite Google**, con trasmissione del token rilasciato da Google e della categoria utente.
 - **Mappe Google** per la selezione degli indirizzi.
-- **Nessuna integrazione diretta con il calendario**: la sincronizzazione degli impegni degli insegnanti avviene interamente da server a server; il client si limita a collegare l'account Google dell'insegnante e ad attivare condivisione del calendario e collegamenti Meet, come descritto in [Calendario e lezioni online](/guides/calendario-lezioni-online).
+- **Nessuna integrazione diretta con il calendario**: la sincronizzazione degli impegni degli insegnanti avviene interamente da server a server; per questa il client si limita a collegare l'account Google dell'insegnante e ad attivare condivisione del calendario e collegamenti Meet, come descritto in [Calendario e lezioni online](/guides/calendario-lezioni-online). La lettura degli [impegni personali](#impegni-personali-dellinsegnante) è una funzione separata.
 - **Collegamento alla lezione online** inseribile a mano dall'insegnante nel dettaglio della lezione e mostrato alla famiglia.
+
+## Impegni personali dell'insegnante
+
+Funzione descritta, con le operazioni API, in [Calendario e lezioni online](/guides/calendario-lezioni-online#impegni-personali-dellinsegnante). Riguarda solo gli insegnanti ed è facoltativa.
+
+### Pagine richieste
+
+I due percorsi sono **fissati dal backend** (usati come ritorno da Google e nei collegamenti delle email): cambiarli richiede di cambiare la configurazione lato server e, per il primo, la registrazione su Google.
+
+| Percorso | Contenuto |
+| --- | --- |
+| `/teacher/calendar/return` | Ritorno dal consenso. Con `code` e `state` nell'indirizzo, li invia a `connect` e porta alla scelta dei calendari; con `error`, spiega che il collegamento è stato annullato. L'insegnante deve avere la sessione attiva: se manca, far accedere e riprendere con gli stessi parametri. |
+| `/teacher/calendar` | Gestione del collegamento: stato, scelta dei calendari, ultima lettura, ricollegamento, scollegamento. |
+
+### Flusso e stati
+
+1. Leggere lo stato. Con `available` falso la funzione non è attiva in quell'ambiente: non offrire né il collegamento né il ricollegamento. Altrimenti, con `not_connected`, mostrare il pulsante di collegamento, spiegando che si leggono solo orari, mai titoli o partecipanti.
+2. Il pulsante chiede `authorization-url` e porta il browser a quell'indirizzo (stessa scheda).
+3. Al ritorno, dopo `connect`, elencare i calendari. Al primo collegamento nessuno è selezionato: invitare a scegliere. Mostrare il messaggio dei `400`, per esempio quando un permesso non è stato concesso, e permettere di ricominciare.
+4. Il salvataggio invia l'**elenco completo** dei selezionati. La scelta è salvata anche se la prima lettura fallisce: in quel caso `last_synced_at` non avanza e la lettura periodica riprova.
+5. Con `broken` avvisare che i nuovi impegni non vengono più considerati e offrire il ricollegamento (stessi passi 2 e 3; i calendari ancora leggibili restano selezionati). Non chiedere l'elenco dei calendari in questo stato.
+6. Prima di scollegare, avvisare che il tempo occupato torna subito prenotabile.
+
+### Contenuti
+
+| Dove | Che cosa mostrare |
+| --- | --- |
+| Scelta dei calendari | Bloccano solo gli eventi «Occupato» e non rifiutati. Il calendario delle lezioni non compare nell'elenco. |
+| Agenda | Distinguere i periodi di `busy-periods` da lezioni e tempo libero, unendo quelli sovrapposti. Non ci sono titoli da mostrare. |
+| Avvisi | Un impegno sopra una lezione non la annulla; un impegno ricorrente impedisce i percorsi a quell'ora; fra l'inserimento su Google e l'importazione l'ora è ancora prenotabile. |
+| Privacy | Collegamento all'informativa nella pagina di gestione. |
+| Diagnostica (amministrazione) | Il controllo `slot.teacher_busy` elenca i periodi occupati in `details.busy_periods`. |
+
+Le famiglie non richiedono modifiche: il tempo occupato non compare fra gli slot.
 
 ## Duplicazioni da mantenere allineate
 
