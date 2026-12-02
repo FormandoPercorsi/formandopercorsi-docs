@@ -116,6 +116,14 @@ Le modalità in cui un insegnante insegna dipendono dalle disponibilità che dic
 
 La distanza è calcolata fra le coordinate del domicilio o della sede e quelle dell'**indirizzo della lezione**: un indirizzo della famiglia non ancora geolocalizzato non può ospitare lezioni a domicilio. Nell'applicazione web i raggi si impostano su una mappa.
 
+#### Famiglie accettate a domicilio
+
+Un insegnante può indicare le famiglie a cui offre lezioni a domicilio **qualunque sia la distanza**: per quelle famiglie, e solo per esse, cade il criterio del raggio. Le candidate sono le famiglie che hanno già prenotato con lui (lo hanno fra i preferiti), così non può sfogliare le altre.
+
+- `GET /api/teacher/home-families` elenca le famiglie note con lo stato di accettazione; `PUT` e `DELETE /api/teacher/home-families/{familyId}` accettano o tolgono una famiglia (la prima è idempotente; una famiglia che non è fra le note è un 400, una non presente nell'elenco in rimozione un 404).
+- Restano valide le altre condizioni: la disponibilità deve offrire lezioni a domicilio e deve esistere un indirizzo geolocalizzato. Un insegnante senza raggio ma con almeno una famiglia accettata può attivare la modalità a domicilio.
+- La regola è applicata ovunque si giudica la distanza: ricerca delle disponibilità, validazione della prenotazione e diagnostica. Togliere una famiglia non tocca le lezioni già prenotate.
+
 ### Dati personali, fiscali e di contatto
 
 Dal profilo l'insegnante aggiorna i propri dati anagrafici, fiscali e bancari, la presentazione e la fotografia mostrate alle famiglie, le numerazioni dei documenti emessi a mano e il consenso alle comunicazioni via WhatsApp. Le deleghe alla piattaforma per l'imposta di bollo sulle ricevute occasionali — una per il bollo virtuale, una per la marca apposta da FPC, indipendenti fra loro — si concedono e si revocano da un'operazione dedicata, descritta in [Documenti fiscali e ricevute](/guides/documenti-fiscali).

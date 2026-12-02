@@ -86,6 +86,20 @@ Per impostazione la quota fissa di FPC è tolta dal prezzo e fatturata al fornit
 
 Le statistiche finanziarie leggono ancora il prezzo della lezione, che non comprende la quota: gli incassi di FPC da questa voce non compaiono ancora in ricavi e margine.
 
+### Sovrapprezzo per lezioni a domicilio e in sede
+
+Un'altra opzione, **spenta finché non si programma una regola**, aggiunge un sovrapprezzo alle lezioni e ai percorsi formativi **a domicilio** o **in sede**. Senza regola in vigore non cambia nulla.
+
+- La regola è **versionata** come i listini (decorrenza, valida fino alla successiva), per tipo (`home` o `headquarter`) e per città (senza città vale per tutte quelle prive di una regola propria). Un importo 0 la spegne da quel giorno. Si risolve al giorno della prenotazione per la città di fatturazione della famiglia e poi si congela sull'ordine (operazioni «Admin - Location surcharge» nella API Reference).
+- L'importo è **per ora** (moltiplicato per le ore dell'ordine: un percorso di n ore paga n volte) oppure **per ordine**, IVA inclusa.
+- Il **beneficiario** è scelto dalla regola: l'insegnante, FPC, la scuola di competenza dell'ordine oppure, solo per la sede, la scuola che la gestisce. Senza una scuola da pagare il sovrapprezzo va a FPC, e una scuola che coincide con la scuola propria di FPC è FPC. La scuola che gestisce la sede non deve coincidere con la scuola di competenza: ha un movimento tutto suo nel registro di liquidazione.
+- **Mai scontato**: promozioni e credito della famiglia non lo riducono, e una lezione gratuita non lo prevede. Alla prenotazione si aggiunge dopo il credito e prima della quota di piattaforma.
+- **Fatturazione `embedded`**: il sovrapprezzo è compreso nell'importo dell'ordine, quindi il fornitore lo fattura e lo incassa; nel pagamento e nel documento compare come riga a sé. Alla prima liquidazione della lezione il sistema lo gira al beneficiario come movimento di passaggio, una sola volta (una riesecuzione mensile non lo ripete). Se cambia l'insegnante, il beneficiario `insegnante` segue la lezione e quello `scuola di competenza` segue la scuola dell'area del nuovo insegnante.
+- **Fatturazione `direct`** (solo con beneficiario FPC): FPC lo fattura alla famiglia con un documento proprio, come la quota di piattaforma, e non rientra nell'importo del fornitore. Viaggia insieme alla quota d'uso, quindi pagamento (riga a sé, incassata come commissione), documento (una riga per voce), rimborsi, note di credito e cancellazioni seguono le stesse regole; la liquidazione non lo vede. Se il fornitore è FPC stesso il sovrapprezzo è `embedded`. Lo spostamento di una lezione di un percorso a un altro insegnante porta con sé la sua parte. La fatturazione diretta da parte di una scuola non è ancora prevista.
+- **Comunicazione alla famiglia**: il prezzo (`GET /api/lesson/price`, con i nuovi parametri opzionali `location` e `headquarter_id`) e le informazioni del percorso restituiscono `location_surcharges` (`home` e `headquarter`) con importo, modalità, tariffa, ore, beneficiario, fatturazione e una **descrizione in italiano** pronta da mostrare; con una sede scelta compaiono anche `location_surcharge` e il `total`. L'ordine conserva il sovrapprezzo (`location_surcharge`, con l'importo base).
+
+Le statistiche finanziarie leggono il prezzo della lezione, che comprende un sovrapprezzo `embedded`: lo contano come ricavo e margine di FPC.
+
 ## Incasso
 
 La sessione di pagamento viene creata sul conto del provider dell'ordine, non su quello della piattaforma. Due comportamenti si discostano da questo schema:
