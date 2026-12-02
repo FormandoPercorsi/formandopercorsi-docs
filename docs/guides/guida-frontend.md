@@ -163,7 +163,7 @@ I due percorsi sono **fissati dal backend** (usati come ritorno da Google e nei 
 | Dove | Che cosa mostrare |
 | --- | --- |
 | Scelta dei calendari | Bloccano solo gli eventi «Occupato» e non rifiutati. Il calendario delle lezioni non compare nell'elenco. |
-| Agenda | Distinguere i periodi di `busy-periods` da lezioni e tempo libero, unendo quelli sovrapposti. Non ci sono titoli da mostrare. |
+| Agenda | Distinguere i periodi di `GET /api/teacher/busy-periods` da lezioni e tempo libero, unendo quelli sovrapposti. `source` dice se l'orario è un impegno di Google o è tenuto da parte per il rinnovo di un percorso periodico (`reservation`), da etichettare in modo diverso. Non ci sono titoli da mostrare. |
 | Avvisi | Un impegno sopra una lezione non la annulla; un impegno ricorrente impedisce i percorsi a quell'ora; fra l'inserimento su Google e l'importazione l'ora è ancora prenotabile. |
 | Privacy | Collegamento all'informativa nella pagina di gestione. |
 | Diagnostica (amministrazione) | Il controllo `slot.teacher_busy` elenca i periodi occupati in `details.busy_periods`. |

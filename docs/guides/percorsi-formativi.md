@@ -22,7 +22,7 @@ Dopo la scelta della materia va acquisito il numero di lezioni settimanali previ
 
 La ricerca degli slot disponibili viene richiamata più volte, una per ciascuna lezione da collocare: a ogni chiamata si aggiungono alla richiesta le lezioni già selezionate, così che il sistema tenga conto degli impegni progressivamente assunti.
 
-Per i percorsi periodici la richiesta deve indicare anche per quante settimane consecutive lo slot deve ripetersi: vengono così proposte solo le disponibilità che reggono per l'intera durata del percorso. Il valore si ricava dai parametri del pacchetto:
+Per i percorsi periodici le lezioni scelte sono la **prima lezione di ciascun giorno della settimana**, che si ripete ogni settimana fino a esaurimento del monte ore. I giorni non devono cadere nella stessa settimana: la famiglia può scegliere, per esempio, il lunedì della prima settimana e il giovedì della seconda. Il vincolo «solo lezioni consecutive» dell'insegnante non si applica ai percorsi periodici. La ricerca propone solo le disponibilità che reggono per le settimane consecutive necessarie, in qualunque settimana di calendario. Il numero di settimane si ricava dai parametri del pacchetto:
 
 ```
 Monte ore del percorso:  12 ore
@@ -57,6 +57,20 @@ La conferma del percorso restituisce il collegamento a una sessione di pagamento
 | Cancellazione | Ammessa entro la finestra prevista | Non ammessa: le lezioni possono essere modificate, non cancellate |
 
 L'asimmetria sulla cancellazione è rilevante per chi realizza un client: una lezione appartenente a un percorso non può essere annullata, ma solo spostata. Le implicazioni sulla copertura assicurativa sono descritte in [Copertura assicurativa](/guides/assicurazione).
+
+## Riserva degli orari e rinnovo
+
+Con il pagamento di un percorso periodico gli orari scelti restano **riservati all'insegnante per la famiglia** anche dopo l'ultima lezione, ogni settimana fino al limite di prenotazione (89 giorni, o meno se il [limite di prenotazione](/guides/disponibilita#quanto-in-anticipo-si-può-prenotare) è più vicino). Per le altre famiglie quegli orari non risultano disponibili, né nella ricerca né alla prenotazione.
+
+| Momento | Che cosa succede |
+| --- | --- |
+| Pagamento del percorso | Gli orari vengono riservati. La riserva scade alla fine dell'ultima lezione. |
+| Qualche giorno prima della scadenza | La famiglia riceve una notifica (`training_renewal_invitation`) e un'email (solo con il consenso alle comunicazioni via email) che la invitano a rinnovare. |
+| Rinnovo prenotato | Il rinnovo è un **nuovo ordine** dello stesso percorso, con lo stesso insegnante e per lo stesso studente. Prenotandolo la riserva viene consumata e gli orari tornano a essere prenotabili dal nuovo ordine; vale anche se scelti in giorni o orari diversi. |
+| Pagamento del rinnovo scaduto | Se la riserva è ancora valida, gli orari vengono riservati di nuovo. |
+| Fine dell'ultima lezione senza rinnovo pagato | Gli orari sono liberati e tutti possono prenotarli. |
+
+Gli orari riservati compaiono all'insegnante nell'[agenda](/guides/calendario-lezioni-online#agenda-tempo-non-prenotabile-dellinsegnante) con `source` uguale a `reservation`. Il rilascio e l'invito sono eseguiti dall'attività pianificata `training-reservation/run` (si veda [Attività pianificate e comandi console](/guides/attivita-pianificate)).
 
 ## Limite di prenotazione
 
