@@ -110,8 +110,17 @@ Tutte riservate all'insegnante attivo (`403` agli altri), salvo il ricevitore de
 | `POST /api/teacher/personal-calendar/connect` | `code`, `state` | `personal_calendar` | `400`: richiesta non valida o scaduta (15 minuti, legata all'insegnante), accesso rifiutato, un permesso non concesso |
 | `GET /api/teacher/personal-calendar/calendars` | — | `calendars`: `id`, `name`, `primary`, `selected` | `400` se non collegato o da ricollegare |
 | `PUT /api/teacher/personal-calendar/calendars` | `calendar_ids`, elenco completo (vuoto = non blocca nulla) | `personal_calendar` | `400` se non collegato o con un calendario sconosciuto |
-| `GET /api/teacher/personal-calendar/busy-periods` | `from`, `to` (`AAAA-MM-GG`, estremi inclusi, al massimo 92 giorni) | `busy_periods`: `start_date_time`, `end_date_time`, in ordine di inizio, passati compresi; più eventi possono sovrapporsi | `400` per un intervallo non valido |
 | `DELETE /api/teacher/personal-calendar` | — | `status: ok`, anche se non era collegato | — |
+
+### Agenda: tempo non prenotabile dell'insegnante
+
+`GET /api/teacher/busy-periods` (riservato all'insegnante attivo, funziona anche senza collegamento a Google) restituisce il tempo in cui l'insegnante non può essere prenotato, per mostrarlo come occupato in agenda.
+
+| Richiesta | Risposta | Errori |
+| --- | --- | --- |
+| `from`, `to` (`AAAA-MM-GG`, estremi inclusi, al massimo 92 giorni) | `busy_periods`: `start_date_time`, `end_date_time`, `source`, `reservation_id`, in ordine di inizio, passati compresi; più periodi possono sovrapporsi | `400` per un intervallo non valido |
+
+`source` distingue l'origine: `google` per un impegno del calendario personale, `reservation` per un orario [tenuto da parte per il rinnovo di un percorso periodico](/guides/percorsi-formativi#riserva-degli-orari-e-rinnovo) (con `reservation_id`; nullo per `google`). L'agenda può etichettare questi ultimi come «riservato per rinnovo percorso». I titoli degli eventi non sono mai restituiti.
 
 ## Collegamenti alle lezioni online
 

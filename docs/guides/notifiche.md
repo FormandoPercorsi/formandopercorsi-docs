@@ -68,6 +68,7 @@ Il flusso completo di fatturazione è descritto in [Pagamenti, payout e fatturaz
 | Tipo | Destinatario | Evento |
 | --- | --- | --- |
 | `policy_updated` | Insegnanti e studenti | Aggiornamento dei termini e delle condizioni di servizio. |
+| `training_renewal_invitation` | Famiglia | Il [percorso periodico](/guides/percorsi-formativi#riserva-degli-orari-e-rinnovo) sta per concludersi: gli orari restano riservati fino alla fine dell'ultima lezione, entro la quale va pagato il rinnovo. Inviata una sola volta per percorso, con l'email corrispondente. |
 | `new_teacher_application` | Amministrazione | Ricezione di una nuova candidatura da insegnante. Si veda [Teacher Application](/api/teacher-application). |
 
 ## Recapito e stato di adozione
