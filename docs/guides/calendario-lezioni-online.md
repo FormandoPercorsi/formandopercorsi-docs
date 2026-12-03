@@ -4,11 +4,11 @@ title: Calendario e lezioni online
 
 # Calendario e lezioni online
 
-Le lezioni prenotate sulla piattaforma possono comparire nel calendario Google dell'insegnante, e le lezioni online possono ricevere automaticamente un collegamento Google Meet. Questa pagina descrive come funzionano le due integrazioni, che sono indipendenti fra loro, e come si collocano rispetto ai collegamenti inseriti a mano e ai promemoria. Le operazioni sono nella sezione [Auth](/api/auth) della API Reference (collegamento dell'account Google e attivazione delle due funzioni) e in [Lesson](/api/lesson) (collegamento di una singola lezione).
+Le lezioni prenotate sulla piattaforma possono comparire nel calendario Google dell'insegnante, le lezioni online possono ricevere automaticamente un collegamento Google Meet e gli impegni personali dell'insegnante possono rendere non prenotabili le relative ore. Le tre funzioni sono opzioni indipendenti di [**un solo collegamento Google**](#collegamento-google). Le operazioni sono nella sezione Teacher Google della [API Reference](/api/formando-percorsi-api) e in [Lesson](/api/lesson) (collegamento di una singola lezione).
 
 ## Modello
 
-L'integrazione è **interamente da server a server**: nessun client accede ai calendari, e per le funzioni oggi disponibili l'insegnante non concede alla piattaforma alcun permesso sul proprio account Google. Fa eccezione la lettura facoltativa degli [impegni personali](#impegni-personali-dellinsegnante), che richiede un consenso esplicito.
+L'integrazione è **interamente da server a server**: nessun client accede ai calendari. Condivisione e Meet non richiedono permessi sull'account dell'insegnante; il consenso chiede permessi di **sola lettura** che servono unicamente agli [impegni personali](#impegni-personali-dellinsegnante).
 
 ```
 Account di servizio della piattaforma
@@ -26,18 +26,39 @@ Account Google dell'insegnante
 
 Gli eventi riportano materia, nome dello studente e orario, nel fuso `Europe/Rome`, e hanno come partecipanti l'insegnante e lo studente quando hanno un indirizzo email.
 
-## Collegare l'account Google
+## Collegamento Google
 
-L'insegnante collega il proprio account Google dal profilo, inviando il token rilasciato da Google; un account già collegato va scollegato prima di collegarne un altro. Dopo il collegamento due interruttori indipendenti sono disponibili:
+Ogni utente ha **un solo account Google**, usato per tutte le funzioni e, volendo, anche per [accedere alla piattaforma](/guides/autenticazione#accesso-tramite-google). L'insegnante dà un unico consenso sulle pagine di Google (identità ed email, più elenco dei calendari ed eventi in sola lettura) e poi sceglie le opzioni:
 
-| Funzione | Effetto | Requisiti |
+| Opzione | Effetto | Requisiti |
 | --- | --- | --- |
-| **Sincronizzazione del calendario** | Condivide il calendario delle lezioni con l'account Google collegato e invia all'insegnante un'email di conferma. | Account Google collegato e calendario dell'insegnante già creato (avviene in background alla registrazione: se non è ancora pronto la richiesta va ripetuta poco dopo). |
-| **Collegamenti Meet automatici** | Ogni nuova lezione **online** riceve un collegamento Google Meet. | Account Google collegato. |
+| **Calendario delle lezioni** | Condivide il calendario delle lezioni con l'account collegato e invia un'email di conferma. | Account collegato e calendario dell'insegnante già creato (avviene in background alla registrazione). |
+| **Collegamenti Meet** | Ogni nuova lezione **online** riceve un collegamento Google Meet. | Account collegato. |
+| **Impegni personali** | Gli eventi dei calendari selezionati non sono prenotabili; è attiva quando la selezione non è vuota. | Permessi sui calendari concessi. |
 
-Scollegare l'account Google revoca la condivisione e disattiva entrambe le funzioni.
+- **Permessi sui calendari non spuntati**: l'account viene collegato comunque, le prime due opzioni funzionano e `needs_consent` resta vero.
+- **Cambio di account**: un nuovo consenso con un altro account sostituisce il precedente e la condivisione del calendario lo segue. Se il nuovo consenso non include i permessi sui calendari, gli impegni del vecchio account smettono di bloccare.
+- **Collegamenti precedenti all'unificazione**: continuano a funzionare. Hanno `needs_consent` vero finché l'insegnante non ripete il consenso; chi aveva collegato il calendario personale con un account diverso continua a vederlo importato fino ad allora.
+- **Insegnante [gestito da una scuola](/guides/scuole-esterne)**: vale l'account della scuola, se collegato; un consenso con un account diverso è rifiutato. Lo scollegamento dal profilo insegnante lascia intatto il collegamento della scuola.
+- Un account Google non può essere collegato a due utenti.
 
-Lo stesso account Google può essere usato anche per accedere alla piattaforma; si veda [Autenticazione](/guides/autenticazione#accesso-tramite-google).
+### Operazioni API
+
+Riservate all'insegnante attivo (`403` agli altri).
+
+| Operazione | Richiesta | Risposta | Errori |
+| --- | --- | --- | --- |
+| `GET /api/teacher/google` | — | `google`: `connected`, `email`, `needs_consent`, `lessons_calendar`, `meet_link`, `personal_calendar` (`state`: `not_connected`, `active`, `broken`; `available`; `selected_calendar_ids`; `last_synced_at`) | — |
+| `POST /api/teacher/google/authorization-url` | — | `url` della pagina di consenso | `500` se il consenso non è configurato nell'ambiente |
+| `POST /api/teacher/google/connect` | `code`, `state` | `google` | `400`: richiesta non valida o scaduta (15 minuti, legata all'insegnante), accesso rifiutato, account diverso da quello della scuola; `409`: account di un altro utente |
+| `PUT /api/teacher/google/options` | `lessons_calendar` e/o `meet_link` (booleani; quello omesso non cambia) | `google` | `400` senza account collegato o senza opzioni; `500` se il calendario non è ancora pronto o Google rifiuta la condivisione |
+| `GET /api/teacher/google/calendars` | — | `calendars`: `id`, `name`, `primary`, `selected` | `400` se non collegato o da ricollegare |
+| `PUT /api/teacher/google/calendars` | `calendar_ids`, elenco completo (vuoto = non blocca nulla) | `personal_calendar` | `400` se non collegato o con un calendario sconosciuto |
+| `DELETE /api/teacher/google` | — | `status: ok`, anche se non era collegato | — |
+
+`DELETE` spegne tutto: revoca condivisione e consenso, disattiva Meet, libera il tempo bloccato da oggi in poi e scollega l'account. Per fermare solo gli impegni personali basta non selezionare alcun calendario.
+
+`POST` e `DELETE /api/auth/google/link`, `POST /api/auth/google/calendar-sync` e `POST /api/auth/google/meet-link` sono **deprecate**: restano finché l'applicazione web non passa alle operazioni sopra. `DELETE /api/auth/google/link` ha lo stesso effetto di `DELETE /api/teacher/google`. Le operazioni `/api/teacher/personal-calendar` sono state **rimosse**.
 
 ## Sincronizzazione degli eventi
 
@@ -48,14 +69,14 @@ Per allineare a posteriori calendari e lezioni esistono due comandi, descritti i
 ## Impegni personali dell'insegnante
 
 :::note Disponibilità
-La funzione richiede il rilascio del backend, la sua [configurazione per ambiente](/guides/ambienti#calendario-personale-degli-insegnanti), le pagine dell'applicazione web e, per la produzione, la verifica dell'app da parte di Google. La specifica è nel repository del backend, in `docs/confluence/calendar-busy-sync.md`.
+La funzione richiede il rilascio del backend, la sua [configurazione per ambiente](/guides/ambienti#collegamento-google-e-calendario-personale-degli-insegnanti), le pagine dell'applicazione web e, per la produzione, la verifica dell'app da parte di Google. La specifica è nel repository del backend, in `docs/confluence/calendar-busy-sync.md`.
 :::
 
 L'insegnante può, **facoltativamente**, far leggere alla piattaforma il proprio calendario Google personale: gli impegni privati impediscono di prenotare quelle ore, senza che debba toglierle a mano dalle disponibilità.
 
-### Collegamento
+### Consenso e scelta dei calendari
 
-Il consenso è dato dall'insegnante sulle pagine di Google, con due permessi di **sola lettura**: elenco dei calendari ed eventi. Vanno concessi entrambi. L'account può essere diverso da quello usato per accedere o per condivisione e Meet, e il calendario delle lezioni non è selezionabile. Dopo il primo collegamento **nessun calendario è selezionato**: finché l'insegnante non sceglie, non si blocca nulla.
+Usa il [collegamento Google](#collegamento-google): servono entrambi i permessi sui calendari. Il calendario delle lezioni non è selezionabile. Dopo il primo consenso **nessun calendario è selezionato**: finché l'insegnante non sceglie, non si blocca nulla.
 
 ### Che cosa non cambia
 
@@ -92,25 +113,14 @@ Un impegno non è una lezione: **non crea né interrompe la consecutività**. Su
 
 - Un impegno inserito sopra una **lezione già prenotata**, o durante un pagamento in corso, non cancella né sposta nulla: l'insegnante riceve **un'email**, una sola volta per lezione e impegno, e decide dalla piattaforma. La famiglia non è avvisata.
 - Se il collegamento **si interrompe** (permesso revocato, errori persistenti), gli impegni già importati continuano a bloccare e l'insegnante riceve un'email che lo invita a ricollegarlo.
-- Se l'insegnante **scollega** volontariamente il calendario, il tempo torna subito prenotabile.
+- Se l'insegnante **scollega** volontariamente Google, o deseleziona tutti i calendari, il tempo torna subito prenotabile.
 - Fra l'inserimento dell'evento su Google e la sua importazione c'è una finestra in cui l'ora è ancora prenotabile.
 
 ### Nelle statistiche
 
 Il tempo libero coperto da impegni personali conta come **non offerto**, nelle [statistiche](/guides/statistiche#disponibilità) e nell'[ordinamento della ricerca](/guides/ranking-insegnanti): esce sia dalle ore dichiarate sia da quelle libere, quindi le ore prenotate non cambiano. Il tempo di una lezione già prenotata resta offerto e prenotato anche se un impegno vi si sovrappone.
 
-### Operazioni API
-
-Tutte riservate all'insegnante attivo (`403` agli altri), salvo il ricevitore degli avvisi di Google, che non è rivolto ai client. Gli orari sono locali (Europa/Roma). Dettagli nella [API Reference](/api/formando-percorsi-api), categoria Personal Calendar, via via che raggiunge ciascun ambiente.
-
-| Operazione | Richiesta | Risposta | Errori |
-| --- | --- | --- | --- |
-| `GET /api/teacher/personal-calendar` | — | `personal_calendar`: `state` (`not_connected`, `active`, `broken`), `available` (falso se l'ambiente non è configurato per il collegamento), `selected_calendar_ids`, `last_synced_at` (nullo se mai letto) | — |
-| `POST /api/teacher/personal-calendar/authorization-url` | — | `url` della pagina di consenso | `500` se la funzione non è configurata nell'ambiente |
-| `POST /api/teacher/personal-calendar/connect` | `code`, `state` | `personal_calendar` | `400`: richiesta non valida o scaduta (15 minuti, legata all'insegnante), accesso rifiutato, un permesso non concesso |
-| `GET /api/teacher/personal-calendar/calendars` | — | `calendars`: `id`, `name`, `primary`, `selected` | `400` se non collegato o da ricollegare |
-| `PUT /api/teacher/personal-calendar/calendars` | `calendar_ids`, elenco completo (vuoto = non blocca nulla) | `personal_calendar` | `400` se non collegato o con un calendario sconosciuto |
-| `DELETE /api/teacher/personal-calendar` | — | `status: ok`, anche se non era collegato | — |
+Il collegamento e la scelta dei calendari passano dalle [operazioni del collegamento Google](#operazioni-api); il ricevitore degli avvisi di Google non è rivolto ai client. Gli orari sono locali (Europa/Roma).
 
 ### Agenda: tempo non prenotabile dell'insegnante
 

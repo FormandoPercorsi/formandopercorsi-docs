@@ -124,12 +124,12 @@ I webhook di Stripe e ACube sono chiamate da server a server, documentate nella 
 
 Accesso con Google, sincronizzazione dei calendari degli insegnanti e generazione dei collegamenti alle lezioni online usano credenziali distinte per ambiente. L'accesso con Google richiede che l'indirizzo di ritorno (`<frontend>/oauth/google/callback`) sia registrato sul client OAuth dell'ambiente corrispondente, e che il client indicato al frontend coincida con quello del backend.
 
-#### Calendario personale degli insegnanti
+#### Collegamento Google e calendario personale degli insegnanti
 
-La lettura degli [impegni personali](/guides/calendario-lezioni-online#impegni-personali-dellinsegnante) usa lo stesso client OAuth dell'accesso con Google. Per ogni ambiente, in quest'ordine:
+Il [collegamento Google](/guides/calendario-lezioni-online#collegamento-google) e la lettura degli [impegni personali](/guides/calendario-lezioni-online#impegni-personali-dellinsegnante) usano lo stesso client OAuth dell'accesso con Google. Per ogni ambiente, in quest'ordine:
 
 1. Aggiungere `CALENDAR_TOKEN_KEY` al secret `fpc-app-secrets-<env>` **prima** di distribuire le definizioni dei task: un task che riferisce una chiave mancante non si avvia. È una stringa lunga e casuale (per esempio `openssl rand -base64 48`), diversa per ambiente. Vuota, il collegamento non è disponibile e lo stato lo segnala con `available` falso. Una volta che qualcuno si è collegato **non va più cambiata**: i permessi salvati non sarebbero più decifrabili.
-2. Sulla console Google: abilitare la Calendar API, registrare sul client dell'ambiente l'indirizzo di ritorno `<frontend>/teacher/calendar/return`, aggiungere in «Accesso ai dati» gli ambiti `https://www.googleapis.com/auth/calendar.calendarlist.readonly` e `https://www.googleapis.com/auth/calendar.events.readonly`, e controllare che lo stato di pubblicazione sia «In produzione» (in test possono collegarsi solo gli utenti di prova e il permesso scade dopo 7 giorni).
+2. Sulla console Google: abilitare la Calendar API, registrare sul client dell'ambiente l'indirizzo di ritorno `<frontend>/teacher/calendar/return`, aggiungere in «Accesso ai dati» gli ambiti `openid`, `email`, `https://www.googleapis.com/auth/calendar.calendarlist.readonly` e `https://www.googleapis.com/auth/calendar.events.readonly`, e controllare che lo stato di pubblicazione sia «In produzione» (in test possono collegarsi solo gli utenti di prova e il permesso scade dopo 7 giorni).
 3. Distribuire backend e migrazioni, poi definizioni dei task e regole EventBridge (`personal-calendar/sync`), poi l'applicazione web.
 4. Aggiornare l'informativa privacy: si leggono i calendari scelti e si conservano solo orari e identificativi.
 

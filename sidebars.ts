@@ -55,7 +55,7 @@ const TOPIC_GROUPS: Array<{label: string; tags: string[]}> = [
   },
   {
     label: 'Insegnanti',
-    tags: ['Teacher', 'Teacher Application', 'Teacher Credit', 'Teacher Stripe Onboarding', 'Teacher Expected Hours'],
+    tags: ['Teacher', 'Teacher Application', 'Teacher Credit', 'Teacher Google', 'Teacher Stripe Onboarding', 'Teacher Expected Hours'],
   },
   {
     label: 'Contenuti didattici',

@@ -126,7 +126,7 @@ Il **cambio di indirizzo email** avviene in due tempi: il nuovo indirizzo viene 
 
 ### Account Google
 
-L'insegnante può collegare il proprio account Google, che abilita due funzioni indipendenti: la condivisione del calendario delle lezioni e la generazione automatica dei collegamenti Meet per le lezioni online. Sono descritte in [Calendario e lezioni online](/guides/calendario-lezioni-online). Separatamente, e anche con un altro account Google, può far leggere alla piattaforma il proprio calendario perché gli [impegni personali](/guides/calendario-lezioni-online#impegni-personali-dellinsegnante) non siano prenotabili.
+L'insegnante può collegare **un account Google** e attivare, indipendentemente fra loro, la condivisione del calendario delle lezioni, i collegamenti Meet per le lezioni online e la lettura degli [impegni personali](/guides/calendario-lezioni-online#impegni-personali-dellinsegnante), perché non siano prenotabili. Si veda [Collegamento Google](/guides/calendario-lezioni-online#collegamento-google).
 
 ## Che cosa vede l'insegnante
 
