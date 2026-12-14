@@ -18,6 +18,8 @@ Il contratto completo degli endpoint è nella sezione [Auth](/api/auth) della AP
 | Uscita | `DELETE /api/auth/refresh-token` | Invalida il refresh token lato server. |
 | Verifica dell'email | `POST /api/auth/verify-email` | Senza accesso: riceve il `token` del collegamento ricevuto per email. `400` se sconosciuto o già usato. |
 | Nuovo invio della verifica | `POST /api/auth/resend-verification` | Con accesso: rinvia l'email di verifica. Risponde `email_sent` solo se c'è qualcosa da verificare. |
+| Richiesta del collegamento di accesso | `POST /api/auth/magic-link/request` | Senza accesso: riceve `email` e `category` e, se l'indirizzo appartiene a un account attivo, invia il collegamento. Risponde sempre `200`. |
+| Accesso con il collegamento | `POST /api/auth/magic-link/signin` | Senza accesso: riceve il `token` del collegamento e apre la sessione come `signin`. `401` se sconosciuto, già usato o scaduto. |
 
 :::note
 L'uscita non dispone di un percorso dedicato: è una `DELETE` sullo stesso percorso usato per il rinnovo.
@@ -61,6 +63,22 @@ async function refresh(refreshtoken) {
 Un account può avere l'indirizzo **da verificare**: succede alle famiglie create da una [prenotazione assistita](/guides/prenotazione-assistita), perché il collegamento di prenotazione non prova che la casella sia della famiglia. Finché è da verificare l'utente può accedere, ma non può prenotare altre lezioni (`403`).
 
 Ogni altro token che viaggia solo per email dimostra l'indirizzo e lo segna come verificato: conferma dell'account, reimpostazione della password, accesso con Google. Le famiglie che si registrano da sole non hanno quindi mai nulla da verificare. Il collegamento della mail porta alla pagina `/email/verify?token=…` del frontend, che chiama `verify-email`.
+
+## Accesso con collegamento ricevuto per email
+
+L'utente può accedere senza password: inserisce l'email e la categoria, riceve un collegamento e lo apre.
+
+1. Il frontend chiama `POST /api/auth/magic-link/request` con `email` e `category`. La risposta è sempre `200`, anche se l'indirizzo non esiste o non può accedere: non rivela quali indirizzi sono registrati. `400` solo se `email` non è valido o `category` manca.
+2. L'utente riceve un'email con un collegamento alla pagina `/login/magic?token=…` del frontend.
+3. La pagina legge il `token` e lo invia con `POST /api/auth/magic-link/signin`. La risposta è quella di `signin`: token JWT nel corpo, refresh token nel cookie HttpOnly, categoria e profili raggiungibili.
+
+Il token viene consumato da una `POST` e non da una `GET`, così uno scanner di posta che apre il collegamento non lo spende.
+
+- Il collegamento vale **15 minuti** e si usa **una sola volta**. Una nuova richiesta sostituisce quello ancora in attesa.
+- Sono inviati al massimo 3 collegamenti ogni 15 minuti per account: oltre il limite la richiesta riceve comunque `200`, ma nessuna email parte.
+- Ricevono il collegamento solo gli account **attivi**: un account in attesa di completamento (per esempio creato da una prenotazione assistita) non lo riceve.
+- La `category` segue le stesse regole di `signin`: con le credenziali di una scuola, `teacher` apre il profilo dell'insegnante collegato. Gli studenti non hanno accesso.
+- Aprire il collegamento dimostra anche la proprietà dell'indirizzo: l'email dell'account risulta verificata.
 
 ## Profili con le stesse credenziali
 
