@@ -63,6 +63,19 @@ Il banner per le famiglie con email da verificare: l'accesso funziona ma `POST /
 
 Una scuola vede solo le proprie prenotazioni, l'amministrazione tutte. Gli stati sono `pending`, `paid`, `expired`, `cancelled`.
 
+## 4. Registrazione senza password
+
+Guida: [Autenticazione](/guides/autenticazione#registrazione-senza-password).
+
+| Cosa costruire | Come |
+| --- | --- |
+| Moduli di registrazione di famiglie e insegnanti | Il campo password diventa facoltativo (o sparisce): `POST /api/auth/signup/family` e `/teacher` funzionano con la sola email. Se la password c'è, vale la stessa regola di prima. |
+| Pagina di conferma `/register/confirm` | Dopo `POST /api/auth/family-confirm`, se la risposta contiene `token` l'account non ha password e la sessione è già aperta: proseguire come dopo un accesso. Altrimenti (`{"status": "ok"}`) portare alla pagina di accesso. |
+| Dopo la registrazione di un insegnante | Nessuna sessione aperta: mostrare «Accedi con un collegamento» (sezione 1). |
+| «Imposta una password» nel profilo | Per l'account senza password scelta: `POST /api/auth/set-password` con `new_password`. Se risponde `403` l'account ne ha già una: mostrare «Cambia password» (`update-password`). |
+
+Il backend non espone ancora un campo che dica se l'account ha una password generata: finché manca, il frontend prova `set-password` e ripiega su `update-password` se risponde `403`.
+
 ## Configurazione degli ambienti
 
 Nessuna variabile nuova per il frontend. Il backend usa `FRONTEND_URL` per comporre i collegamenti (`/booking/confirm`, `/email/verify`, `/login/magic`) e per l'origine ammessa delle passkey. Le variabili `PASSKEY_RP_ID`, `PASSKEY_RP_NAME` e `PASSKEY_ENABLED` sono nelle definizioni dei task del backend.

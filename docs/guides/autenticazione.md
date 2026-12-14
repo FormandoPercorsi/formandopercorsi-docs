@@ -21,6 +21,7 @@ Il contratto completo degli endpoint è nella sezione [Auth](/api/auth) della AP
 | Opzioni di accesso con passkey | `POST /api/auth/passkey/login/options` | Senza accesso: argomenti per `navigator.credentials.get()`. |
 | Accesso con passkey | `POST /api/auth/passkey/login/verify` | Senza accesso: riceve `category`, `id` e `response`; apre la sessione come `signin`. |
 | Elenco, rinomina, rimozione | `GET /api/auth/passkeys`, `PATCH`/`DELETE /api/auth/passkeys/<id>` | Con accesso: le passkey dell'account. |
+| Prima password | `POST /api/auth/set-password` | Con accesso: riceve `new_password`. Solo per un account registrato senza password; `403` se ne ha già una (si usa `update-password`). |
 | Verifica dell'email | `POST /api/auth/verify-email` | Senza accesso: riceve il `token` del collegamento ricevuto per email. `400` se sconosciuto o già usato. |
 | Nuovo invio della verifica | `POST /api/auth/resend-verification` | Con accesso: rinvia l'email di verifica. Risponde `email_sent` solo se c'è qualcosa da verificare. |
 | Richiesta del collegamento di accesso | `POST /api/auth/magic-link/request` | Senza accesso: riceve `email` e `category` e, se l'indirizzo appartiene a un account attivo, invia il collegamento. Risponde sempre `200`. |
@@ -68,6 +69,15 @@ async function refresh(refreshtoken) {
 Un account può avere l'indirizzo **da verificare**: succede alle famiglie create da una [prenotazione assistita](/guides/prenotazione-assistita), perché il collegamento di prenotazione non prova che la casella sia della famiglia. Finché è da verificare l'utente può accedere, ma non può prenotare altre lezioni (`403`).
 
 Ogni altro token che viaggia solo per email dimostra l'indirizzo e lo segna come verificato: conferma dell'account, reimpostazione della password, accesso con Google. Le famiglie che si registrano da sole non hanno quindi mai nulla da verificare. Il collegamento della mail porta alla pagina `/email/verify?token=…` del frontend, che chiama `verify-email`.
+
+## Registrazione senza password
+
+`POST /api/auth/signup/family` e `POST /api/auth/signup/teacher` non richiedono più `password`: se manca, l'account nasce con una password generata che nessuno conosce, e si accede con il [collegamento ricevuto per email](#accesso-con-collegamento-ricevuto-per-email) o con una [passkey](#accesso-con-passkey). Se viene inviata, vale come prima (8-100 caratteri, maiuscola, minuscola, cifra e simbolo).
+
+- **Famiglia:** l'account nasce da confermare, come prima. Il collegamento di conferma (`POST /api/auth/family-confirm` con il `token`) attiva l'account e, se non ha una password, **apre anche la prima sessione**: la risposta è quella di `signin` (token nel corpo, refresh token nel cookie). Per chi ha scelto una password la risposta resta `{"status": "ok"}`.
+- **Insegnante:** l'account nasce attivo, come prima, e non apre alcuna sessione: la prima volta si accede con un collegamento ricevuto per email. Il token d'invito non è legato all'indirizzo a cui è stato inviato: l'insegnante può registrarsi con un'altra email.
+- **Scegliere una password dopo:** da un account con accesso, `POST /api/auth/set-password` con `new_password`. Funziona **solo finché la password è quella generata**; poi vale `update-password`, che a sua volta rifiuta un account senza password scelta (non ha nulla da dimostrare). La scelta chiude tutte le altre sessioni dell'account.
+- Gli account esistenti non sono toccati: chi si è registrato con Google prima di questa modifica sceglie una password con la reimpostazione (`password-reset-request`).
 
 ## Accesso con collegamento ricevuto per email
 
@@ -146,7 +156,3 @@ L'accesso può avvenire anche tramite Google, inviando il token rilasciato da Go
 :::caution Le condizioni non sono più un flag
 L'accettazione delle condizioni non è più riportata nelle risposte di accesso, registrazione e profilo, e `POST /api/auth/accept-terms` è stato rimosso. Per sapere se l'utente debba accettare la versione in vigore, e per registrare l'accettazione, si usano `GET /api/contract/status` e `POST /api/contract/accept`, descritti in [Condizioni generali di contratto](/guides/condizioni-contrattuali). In registrazione l'accettazione si invia insieme ai dati, nel campo `contract_acceptance`.
 :::
-
-## Evoluzioni previste
-
-È prevista l'introduzione di **Passkey** (WebAuthn) come modalità di accesso senza password, basata su riconoscimento biometrico o dispositivi hardware. L'adozione richiederà sia la gestione della registrazione e verifica delle credenziali lato server, sia il supporto del flusso WebAuthn nei client.
