@@ -16,6 +16,11 @@ Il contratto completo degli endpoint è nella sezione [Auth](/api/auth) della AP
 | Cambio di profilo | `POST /api/auth/switch-profile` | Passa a un altro profilo raggiungibile con le stesse credenziali, senza richiedere di nuovo la password. |
 | Rinnovo | `POST /api/auth/refresh-token` | Emette un nuovo token JWT a partire dal refresh token. |
 | Uscita | `DELETE /api/auth/refresh-token` | Invalida il refresh token lato server. |
+| Opzioni per creare una passkey | `POST /api/auth/passkey/register/options` | Con accesso: argomenti per `navigator.credentials.create()`. |
+| Salvataggio della passkey | `POST /api/auth/passkey/register/verify` | Con accesso: riceve `name` (facoltativo) e `response` della creazione. |
+| Opzioni di accesso con passkey | `POST /api/auth/passkey/login/options` | Senza accesso: argomenti per `navigator.credentials.get()`. |
+| Accesso con passkey | `POST /api/auth/passkey/login/verify` | Senza accesso: riceve `category`, `id` e `response`; apre la sessione come `signin`. |
+| Elenco, rinomina, rimozione | `GET /api/auth/passkeys`, `PATCH`/`DELETE /api/auth/passkeys/<id>` | Con accesso: le passkey dell'account. |
 | Verifica dell'email | `POST /api/auth/verify-email` | Senza accesso: riceve il `token` del collegamento ricevuto per email. `400` se sconosciuto o già usato. |
 | Nuovo invio della verifica | `POST /api/auth/resend-verification` | Con accesso: rinvia l'email di verifica. Risponde `email_sent` solo se c'è qualcosa da verificare. |
 | Richiesta del collegamento di accesso | `POST /api/auth/magic-link/request` | Senza accesso: riceve `email` e `category` e, se l'indirizzo appartiene a un account attivo, invia il collegamento. Risponde sempre `200`. |
@@ -79,6 +84,28 @@ Il token viene consumato da una `POST` e non da una `GET`, così uno scanner di 
 - Ricevono il collegamento solo gli account **attivi**: un account in attesa di completamento (per esempio creato da una prenotazione assistita) non lo riceve.
 - La `category` segue le stesse regole di `signin`: con le credenziali di una scuola, `teacher` apre il profilo dell'insegnante collegato. Gli studenti non hanno accesso.
 - Aprire il collegamento dimostra anche la proprietà dell'indirizzo: l'email dell'account risulta verificata.
+
+## Accesso con passkey
+
+La passkey è un accesso senza password che usa il lettore biometrico o il PIN del dispositivo (WebAuthn). Il collegamento ricevuto per email resta sempre disponibile come alternativa: rimuovere l'ultima passkey non può quindi bloccare l'account.
+
+**Registrazione** (utente già connesso, per esempio da una pagina di sicurezza del profilo):
+
+1. `POST /api/auth/passkey/register/options` risponde con `publicKey`. I campi binari (`challenge`, `user.id`, `excludeCredentials[].id`) sono in **base64url** e vanno decodificati prima di chiamare `navigator.credentials.create({ publicKey })`.
+2. Il risultato va inviato a `POST /api/auth/passkey/register/verify` come `{"name": "iPhone di Anna", "response": {"clientDataJSON": …, "attestationObject": …}}`, con i due campi in base64url. La risposta è la passkey creata. `400` se la verifica fallisce, la sfida è scaduta o ce ne sono già troppe (10 per account).
+
+**Accesso**:
+
+1. `POST /api/auth/passkey/login/options` (nessun dato): risposta `publicKey`, da usare in `navigator.credentials.get({ publicKey })`. Non serve indicare l'utente: il browser propone le passkey che possiede per il sito.
+2. `POST /api/auth/passkey/login/verify` con `{"category": "family", "id": …, "response": {"clientDataJSON", "authenticatorData", "signature", "userHandle"}}`, tutto in base64url. La risposta è quella di `signin`. Qualunque problema è un `401` identico, che non dice cosa è andato storto; `400` solo se manca `category`.
+
+Regole:
+
+- La passkey appartiene al **titolare delle credenziali**: l'elenco è lo stesso per tutti i profili raggiungibili con quelle credenziali, e la `category` decide quale profilo si apre. Gli studenti non hanno passkey.
+- La sfida vale 5 minuti e si usa una volta sola. L'origine del browser deve essere quella del frontend (`FRONTEND_URL`).
+- L'accesso non verifica l'indirizzo email.
+- L'identificativo del sito (**RP ID**) è `formandopercorsi.com` in produzione e `dev.formandopercorsi.com` in sviluppo. Una passkey creata su un ambiente non funziona sull'altro, ed è così per costruzione.
+- `PASSKEY_ENABLED=0` spegne registrazione e accesso (`404`); elenco e rimozione restano disponibili. Serve solo come interruttore di emergenza.
 
 ## Profili con le stesse credenziali
 

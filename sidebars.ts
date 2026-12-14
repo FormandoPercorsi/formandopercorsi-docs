@@ -151,7 +151,7 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Panoramica',
       collapsed: false,
-      items: ['guides/piattaforma', 'guides/architettura'],
+      items: ['guides/piattaforma', 'guides/architettura', 'guides/da-fare-frontend'],
     },
     {
       type: 'category',
