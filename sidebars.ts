@@ -167,6 +167,7 @@ const sidebars: SidebarsConfig = {
         'guides/percorsi-formativi',
         'guides/modifiche-cancellazioni',
         'guides/calendario-lezioni-online',
+        'guides/prenotazione-assistita',
         'guides/diagnostica-prenotazioni',
       ],
     },

@@ -172,6 +172,21 @@ I due percorsi sono **fissati dal backend** (usati come ritorno da Google e nei 
 
 Le famiglie non richiedono modifiche: il tempo occupato non compare fra gli slot.
 
+## Prenotazione assistita e verifica email
+
+Descritte in [Prenotazione assistita](/guides/prenotazione-assistita) e [Autenticazione](/guides/autenticazione#verifica-dellindirizzo-email).
+
+### Pagine richieste
+
+I percorsi sono **fissati dal backend** (usati nei collegamenti delle email).
+
+| Percorso | Contenuto |
+| --- | --- |
+| `/booking/confirm?token=` | Senza accesso. Legge `GET /api/assisted-booking`, mostra lezione, importi e termine; se `account_to_complete` chiede password, codice fiscale, indirizzo di fatturazione e condizioni, poi `pay` e porta al checkout. A termine scaduto (`is_held` falso) dice che la lezione non è più disponibile ma lascia completare l'account. |
+| `/email/verify?token=` | Invia il `token` a `POST /api/auth/verify-email` e mostra l'esito (`400`: collegamento non valido o già usato). |
+
+Per amministrazione e scuole serve una sezione di prenotazione: ricerca della famiglia, ricerca delle disponibilità, creazione con il collegamento da copiare, elenco con annullamento e nuovo invio. Per una famiglia con indirizzo da verificare (`403` alla prenotazione) offrire il nuovo invio con `resend-verification`.
+
 ## Duplicazioni da mantenere allineate
 
 Alcune informazioni sono replicate nel client e devono essere aggiornate quando cambiano lato piattaforma. Ogni voce di questo elenco è un punto di rottura silenzioso: una modifica lato server non produce un errore, ma un comportamento errato nell'interfaccia.

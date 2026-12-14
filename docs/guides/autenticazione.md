@@ -16,6 +16,8 @@ Il contratto completo degli endpoint è nella sezione [Auth](/api/auth) della AP
 | Cambio di profilo | `POST /api/auth/switch-profile` | Passa a un altro profilo raggiungibile con le stesse credenziali, senza richiedere di nuovo la password. |
 | Rinnovo | `POST /api/auth/refresh-token` | Emette un nuovo token JWT a partire dal refresh token. |
 | Uscita | `DELETE /api/auth/refresh-token` | Invalida il refresh token lato server. |
+| Verifica dell'email | `POST /api/auth/verify-email` | Senza accesso: riceve il `token` del collegamento ricevuto per email. `400` se sconosciuto o già usato. |
+| Nuovo invio della verifica | `POST /api/auth/resend-verification` | Con accesso: rinvia l'email di verifica. Risponde `email_sent` solo se c'è qualcosa da verificare. |
 
 :::note
 L'uscita non dispone di un percorso dedicato: è una `DELETE` sullo stesso percorso usato per il rinnovo.
@@ -53,6 +55,12 @@ async function refresh(refreshtoken) {
   return (await response.json()).token;
 }
 ```
+
+## Verifica dell'indirizzo email
+
+Un account può avere l'indirizzo **da verificare**: succede alle famiglie create da una [prenotazione assistita](/guides/prenotazione-assistita), perché il collegamento di prenotazione non prova che la casella sia della famiglia. Finché è da verificare l'utente può accedere, ma non può prenotare altre lezioni (`403`).
+
+Ogni altro token che viaggia solo per email dimostra l'indirizzo e lo segna come verificato: conferma dell'account, reimpostazione della password, accesso con Google. Le famiglie che si registrano da sole non hanno quindi mai nulla da verificare. Il collegamento della mail porta alla pagina `/email/verify?token=…` del frontend, che chiama `verify-email`.
 
 ## Profili con le stesse credenziali
 
