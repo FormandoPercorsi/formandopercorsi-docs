@@ -15,6 +15,8 @@ const config: Config = {
   },
 
   url: 'https://docs.formandopercorsi.com',
+  // Keep the documentation out of search engines (adds <meta name="robots" content="noindex, nofollow">).
+  noIndex: true,
   baseUrl: '/',
 
   organizationName: 'FormandoPercorsi',
